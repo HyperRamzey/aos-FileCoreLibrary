@@ -87,10 +87,20 @@ tasks.register('ndkBuild', Exec) {
     }
     //OutputFiles/OutputDirectories
     List<String> myCmd = new ArrayList<String>()
-    myCmd.add("make")
-    myCmd.add("native_libnativehelper")
-    myCmd.add("native_build_FileCoreLibrary")
-    //myCmd.add("jcifs-ng")
+    // On Windows the repo Makefile targets are not runnable (core.mk is Linux-only);
+    // the prebuilt .so outputs above are produced by the WSL/CI build and up-to-date
+    // checked, or can be produced by invoking ndk-build directly in jni/.
+    if (!org.gradle.internal.os.OperatingSystem.current().isWindows()) {
+        myCmd.add("make")
+        myCmd.add("native_libnativehelper")
+        myCmd.add("native_build_FileCoreLibrary")
+        //myCmd.add("jcifs-ng")
+    } else {
+        myCmd.add("cmd")
+        myCmd.add("/c")
+        myCmd.add("exit")
+        myCmd.add("0")
+    }
     commandLine = myCmd
 }
 

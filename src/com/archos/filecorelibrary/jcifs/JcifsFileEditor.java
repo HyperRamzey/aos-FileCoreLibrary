@@ -27,6 +27,7 @@ import jcifs.smb.SmbFileInputStream;
 import jcifs.smb.SmbFileOutputStream;
 
 import com.archos.filecorelibrary.FileEditor;
+import com.archos.filecorelibrary.ReadAheadInputStream;
 
 import android.net.Uri;
 import android.util.Log;
@@ -65,14 +66,14 @@ public class JcifsFileEditor extends FileEditor{
 
     @Override
     public InputStream getInputStream() throws IOException {
-        return new SmbFileInputStream(getSmbFile(mUri).smbFile);
+        return new ReadAheadInputStream(new SmbFileInputStream(getSmbFile(mUri).smbFile),
+                "jcifs-readahead");
     }
 
     @Override
     public InputStream getInputStream(long from) throws Exception {
-        InputStream is = new SmbFileInputStream(getSmbFile(mUri).smbFile);
-        is.skip(from);
-        return is;
+        return new ReadAheadInputStream(new SmbFileInputStream(getSmbFile(mUri).smbFile),
+                "jcifs-readahead", from);
     }
 
     @Override

@@ -103,6 +103,15 @@ public class JcifsUtils {
         if (isSmb2) prop.put("jcifs.smb.client.maxVersion", "SMB311");
         else prop.put("jcifs.smb.client.maxVersion", "SMB1");
 
+        // No Nagle on the serial SMB request/response cadence (each request waits for its
+        // response; Nagle adds up to 40ms artificial delay on the un-ACKed tail).
+        // NOTE: read chunk stays at the 64KB default: jcifs-ng 2.1.10 claims a single credit
+        // per SMB2 READ (no multi-credit support), so larger readLength is rejected by the
+        // server with STATUS_INVALID_PARAMETER. Read throughput is recovered instead by the
+        // ReadAheadInputStream prefetch cushion (JcifsFileEditor) that keeps the wire busy
+        // across the demuxer's queue-full pauses.
+        prop.put("jcifs.smb.client.tcpNoDelay", "true");
+
         // must remain false to be able to talk to smbV1 only
         prop.put("jcifs.smb.client.useSMB2Negotiation", "false");
         if (isSmb2) prop.put("jcifs.smb.client.minVersion", "SMB1");
@@ -145,6 +154,8 @@ public class JcifsUtils {
             prop.put("jcifs.smb.client.useSMB2Negotiation", "true");
             // disable dfs makes win10 shares with ms account work
             prop.put("jcifs.smb.client.dfs.disabled", "true");
+            // no Nagle (see createContext); read chunk stays 64KB (jcifs-ng single-credit)
+            prop.put("jcifs.smb.client.tcpNoDelay", "true");
         } else {
             prop.put("jcifs.smb.client.maxVersion", "SMB1");
             prop.put("jcifs.smb.client.minVersion", "SMB1");
