@@ -133,6 +133,15 @@ public class ReadAheadInputStream extends InputStream {
                     return;
                 }
             }
+        } catch (java.io.InterruptedIOException iioe) {
+            /* close()/seek-beyond-window interrupts the prefetch thread mid-
+             * read; jcifs surfaces that as InterruptedIOException (an
+             * IOException). NEVER store it as a read error: a consumer that
+             * races close() could otherwise see a phantom failure. The
+             * mClosed flag (checked first in read()) terminates consumers. */
+            synchronized (mLock) {
+                mLock.notifyAll();
+            }
         } catch (IOException e) {
             synchronized (mLock) {
                 mPendingError = e;
