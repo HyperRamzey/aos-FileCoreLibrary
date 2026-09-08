@@ -150,6 +150,20 @@ public class ReadAheadInputStream extends InputStream {
         } catch (InterruptedException e) {
             // close() or seek-beyond-window requested: exit quietly
             Thread.currentThread().interrupt();
+        } catch (Throwable t) {
+            /* Catch-all (review finding: permanent-stall class). Without this,
+             * a Throwable that is not an IOException - OutOfMemoryError
+             * allocating the 1MB chunk buffer (the window legitimately holds
+             * up to ~17MB of live 1MB arrays on low-RAM devices), a jcifs
+             * RuntimeException, any Error - kills the prefetch thread with
+             * NOTHING surfaced to the consumer: every read() then blocks in
+             * mLock.wait() forever (no error, no EOF, no recovery - playback
+             * stalls permanently). Convert it into the same pending-error
+             * channel the consumer already drains, then wake every waiter. */
+            synchronized (mLock) {
+                mPendingError = new IOException("prefetch thread terminated: " + t, t);
+                mLock.notifyAll();
+            }
         }
     }
 
